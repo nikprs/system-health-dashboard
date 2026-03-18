@@ -2,6 +2,7 @@ export interface SystemStats {
   cpu: {
     usage: number;
     cores: number;
+    model?: string;
   };
   ram: {
     used: number;
@@ -13,7 +14,28 @@ export interface SystemStats {
     total: number;
     percentage: number;
   };
-  uptime: number;
+  system: {
+    platform: string;
+    arch: string;
+    hostname: string;
+    uptime: number;
+  };
+  timestamp: number;
+}
+
+export interface SystemError {
+  error: string;
+  component: string;
+  timestamp: number;
+  details?: any;
+}
+
+export interface HealthCheck {
+  status: 'healthy' | 'unhealthy';
+  dependencies: {
+    missing: string[];
+    platform: string;
+  };
   timestamp: number;
 }
 

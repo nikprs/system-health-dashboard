@@ -1,17 +1,17 @@
 import { useState, useEffect } from 'react';
-import type { SystemStats, CPUDataPoint } from '../types';
+import type { SystemStats, CPUDataPoint, SystemError } from '../types';
 
 export const useSystemStats = () => {
   const [stats, setStats] = useState<SystemStats>({
-    cpu: { usage: 0, cores: 0 },
+    cpu: { usage: 0, cores: 0, model: 'Unknown' },
     ram: { used: 0, total: 0, percentage: 0 },
     storage: { used: 0, total: 0, percentage: 0 },
-    uptime: 0,
+    system: { platform: 'unknown', arch: 'unknown', hostname: 'unknown', uptime: 0 },
     timestamp: Date.now()
   });
   const [cpuHistory, setCpuHistory] = useState<CPUDataPoint[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<SystemError | null>(null);
 
   useEffect(() => {
     const fetchStats = async () => {
@@ -19,7 +19,12 @@ export const useSystemStats = () => {
         const response = await fetch('http://localhost:5000/stats');
         
         if (!response.ok) {
-          throw new Error('Failed to fetch system stats');
+          if (response.status === 503) {
+            const errorData: SystemError = await response.json();
+            setError(errorData);
+            return;
+          }
+          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
         }
         
         const data = await response.json();
@@ -38,7 +43,20 @@ export const useSystemStats = () => {
         setError(null);
       } catch (err) {
         console.error('Failed to fetch system stats:', err);
-        setError('Unable to connect to system monitoring service');
+        
+        if (err instanceof Error && err.message.includes('Failed to fetch')) {
+          setError({
+            error: 'Unable to connect to system monitoring service. Please ensure the server is running on localhost:5000',
+            component: 'network',
+            timestamp: Date.now()
+          });
+        } else {
+          setError({
+            error: err instanceof Error ? err.message : 'Unknown error occurred',
+            component: 'unknown',
+            timestamp: Date.now()
+          });
+        }
       } finally {
         setLoading(false);
       }

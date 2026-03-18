@@ -29,7 +29,7 @@ export const UptimeCard: React.FC<UptimeCardProps> = ({ stats }) => {
       
       <div className="space-y-2">
         <div className="text-2xl font-bold">
-          {formatUptime(stats.uptime)}
+          {formatUptime(stats.system.uptime)}
         </div>
         <div className="text-sm text-gray-400">
           System running continuously
